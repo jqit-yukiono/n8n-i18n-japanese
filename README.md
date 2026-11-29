@@ -199,7 +199,7 @@ docker compose run --rm translator
   - GitHub Release を作成し、`languages/ja.json` と `editor-ui.tar.gz` を添付
 
 - **失敗時の自動診断・修復**: [.github/workflows/auto-heal.yml](.github/workflows/auto-heal.yml)
-  - 上記ワークフローが失敗したとき Claude Code が失敗ログを診断
+  - 監視と更新PR作成、または mainマージ後リリースが失敗したとき Claude Code が失敗ログを診断
   - 機械的に修正可能なら修正PRを作成（ラベル `auto-heal`、マージは人手）
   - 外部要因（上流障害・レート制限等）なら原因と対処方針を Slack に通知
 
