@@ -1,0 +1,23 @@
+docs/fork-differences.md
+  s_a3193ccfc69ed4::t_f16d6d41bec7c9 51
+README.md
+  s_a3193ccfc69ed4::t_4874e5a2aba811 202
+.github/copilot-instructions.md
+  s_a3193ccfc69ed4::t_a4458a509f6830 41-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dce4f3747d295115161711e5d3a205a8f5c7eb33",
+  "prompts": {},
+  "sessions": {
+    "s_a3193ccfc69ed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0051b09-e02b-4c4e-8cf1-1fe600895d5c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
