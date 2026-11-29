@@ -1,0 +1,34 @@
+docs/fork-differences.md
+  s_a3193ccfc69ed4::t_91f484cf73479d 51
+.github/workflows/auto-heal.yml
+  s_a3193ccfc69ed4::t_91f484cf73479d 42-46,70-71,81-85,94-112
+  s_a3193ccfc69ed4::t_ebbe0ea075aa7f 113
+.github/Skills.md
+  s_a3193ccfc69ed4::t_91f484cf73479d 35,56-57
+package.json
+  s_a3193ccfc69ed4::t_91f484cf73479d 2,14
+.github/copilot-instructions.md
+  s_a3193ccfc69ed4::t_91f484cf73479d 37,39,41-43,46-49
+README.md
+  s_a3193ccfc69ed4::t_91f484cf73479d 204,214
+.gitignore
+  s_a3193ccfc69ed4::t_26b7314fa4cb04 35-37
+package-lock.json
+  s_a3193ccfc69ed4::t_d3c57268d8f4f3 2,8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2f336144338d3710536a7266c9cc9eb49cbb6a0f",
+  "prompts": {},
+  "sessions": {
+    "s_a3193ccfc69ed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0051b09-e02b-4c4e-8cf1-1fe600895d5c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
