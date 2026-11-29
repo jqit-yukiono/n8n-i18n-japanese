@@ -34,35 +34,21 @@ Copilot がこのリポジトリの PR をレビューする際は、以下を�
 
 ## レビューコメントの出力形式（contract）
 
-`copilot-review-handler.yml` ワークフローはこの形式の PR コメントを解釈してマージ／自動修正を駆動します。**変更しないでください**。
+`copilot-review-handler.yml` ワークフローがマージ／自動修正の判定に使うのは、Jenkins が Copilot CLI と Claude Code CLI のレビューを統合して投稿する PR コメントです。**変更しないでください**。
+
+統合コメントの先頭 2 行（マーカーと reviewed-sha）は Jenkins が付与します。レビュー出力には含めないでください。
+
+Jenkins が付与した後の統合コメント先頭（参考。出力テンプレートではありません）:
 
 ```text
-## GitHub Copilot CLI レビュー (n8n-i18n-japanese 翻訳観点)
-
-**リポジトリ**: `jqit-yukiono/n8n-i18n-japanese`
-**PR**: [#<番号> — <タイトル>](<URL>)
-**ブランチ**: `<branch>` / SHA: `<sha>`
-
----
-
-## レビュー結果
-
-### 対象
-（対象ファイル一覧）
-
----
-
-### 指摘事項
-（指摘事項を箇条書き）
-
----
-
-VERDICT: <APPROVE|REQUEST_CHANGES>
+## AI統合レビュー (n8n-i18n-japanese 翻訳観点)
+<!-- reviewed-sha: <sha> -->
 ```
 
-- マーカー: `## GitHub Copilot CLI レビュー (n8n-i18n-japanese 翻訳観点)` を**必ず**含める。
-- 最終行付近に **行頭完全一致** で `VERDICT: APPROVE` または `VERDICT: REQUEST_CHANGES` を出す。`<APPROVE|REQUEST_CHANGES>` のプレースホルダーは実際の判定値に置換すること。
-- どちらの判定でも本文には具体的な指摘事項を箇条書きで書く（`REQUEST_CHANGES` のときは `claude-code-action` がこれを読んで自動修正を試みる）。
+レビュー出力の約束:
+
+- 最終行付近に **行頭完全一致** で `VERDICT: APPROVE` または `VERDICT: REQUEST_CHANGES` を出す。実際の判定値を 1 つだけ書くこと。
+- どちらの判定でも本文には具体的な指摘事項を箇条書きで書く（`REQUEST_CHANGES` のときは `claude-code-action` が統合コメントを読んで自動修正を試みる）。
 
 例:
 

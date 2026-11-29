@@ -32,3 +32,6 @@ n8n/
 
 # Jest coverage output
 coverage/
+
+# auto-heal diagnosis report (sent to Slack, never committed)
+.auto-heal-report.md

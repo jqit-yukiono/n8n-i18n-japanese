@@ -199,9 +199,9 @@ docker compose run --rm translator
   - GitHub Release を作成し、`languages/ja.json` と `editor-ui.tar.gz` を添付
 
 - **失敗時の自動診断・修復**: [.github/workflows/auto-heal.yml](.github/workflows/auto-heal.yml)
-  - 上記ワークフローが失敗したとき Claude Code が失敗ログを診断
+  - 監視と更新PR作成、または mainマージ後リリースが失敗したとき Claude Code が失敗ログを診断
   - 機械的に修正可能なら修正PRを作成（ラベル `auto-heal`、マージは人手）
-  - 外部要因（上流障害・レート制限等）なら issue を作成
+  - 外部要因（上流障害・レート制限等）なら原因と対処方針を Slack に通知
 
 ### 必要な Secrets / Variables
 
@@ -211,7 +211,7 @@ docker compose run --rm translator
 | Secret | `CLAUDE_CODE_OAUTH_TOKEN` | `claude-code-action`（差分翻訳・自動修正・auto-heal診断）の認証 |
 | Secret | `DOCKERHUB_USERNAME` | Docker Hub へのログイン（n8n-ja イメージ push） |
 | Secret | `DOCKERHUB_TOKEN` | 同上（**Read & Write** 権限の Personal Access Token が必要） |
-| Secret | `SLACK_WEBHOOK_URL` | 失敗時・自動修正ループ上限到達時の Slack 通知（任意） |
+| Secret | `SLACK_WEBHOOK_URL` | 失敗時・auto-heal の診断結果・自動修正ループ上限到達時の Slack 通知（任意。未設定だと診断結果はどこにも残らない） |
 | Variable | `JENKINS_BOT_USERNAME` | Jenkins が投稿する Copilot レビューコメントの投稿者ログイン（eligibility gate 判定に使用） |
 
 ### Secrets の設定方法 (Docker Hub の例)

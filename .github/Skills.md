@@ -32,7 +32,7 @@
 | [`n8n-monitor-pr.yml`](workflows/n8n-monitor-pr.yml) | n8n 新版を毎時検知 → 差分翻訳 → editor-ui ビルド → PR 作成 → オートマージ |
 | [`pr-validate.yml`](workflows/pr-validate.yml) | PR の検証（YAML lint / JSON 妥当性 / n8n compose スモーク） |
 | [`release-ja.yml`](workflows/release-ja.yml) | main 反映後に GitHub Release / Docker Hub / git tag 発行 |
-| [`auto-heal.yml`](workflows/auto-heal.yml) | 上記が失敗したとき Claude が診断し修正 PR / issue を自動作成 |
+| [`auto-heal.yml`](workflows/auto-heal.yml) | n8n 更新監視 / リリースが失敗したとき Claude が診断し、修正 PR を作成するか診断結果を Slack に通知 |
 | [`copilot-review-handler.yml`](workflows/copilot-review-handler.yml) | Jenkins 経由の Copilot レビュー結果（VERDICT）を起点にマージ / 自動修正ループ |
 
 ## 自動 PR の命名・ラベル規約
@@ -53,7 +53,8 @@
 
 `copilot-review-handler.yml` が解釈する PR コメントの仕様。違反した形式は無視されます。
 
-- 1 行目（または本文中）にマーカー: `## GitHub Copilot CLI レビュー (n8n-i18n-japanese 翻訳観点)`
+- 1 行目（本文の先頭）にマーカー: `## AI統合レビュー (n8n-i18n-japanese 翻訳観点)`
+- 2 行目にレビュー対象コミット: `<!-- reviewed-sha: <sha> -->`（現在の PR head と一致しないと自動マージ / 自動修正しない）
 - 末尾付近に **行頭完全一致** で: `VERDICT: APPROVE` または `VERDICT: REQUEST_CHANGES`
 - 投稿者ログインは repository variable `JENKINS_BOT_USERNAME` と完全一致
 

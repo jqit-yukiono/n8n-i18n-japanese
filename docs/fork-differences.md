@@ -48,7 +48,7 @@
 | [`pr-validate.yml`](../.github/workflows/pr-validate.yml) | PR の検証（フォーマット / lint / スモーク） |
 | [`copilot-review-handler.yml`](../.github/workflows/copilot-review-handler.yml) | Jenkins 経由の Copilot レビュー結果（VERDICT）を起点にマージ / 自動修正ループ |
 | [`release-ja.yml`](../.github/workflows/release-ja.yml) | main 反映後に GitHub Release / Docker Hub イメージ / git tag を発行 |
-| [`auto-heal.yml`](../.github/workflows/auto-heal.yml) | 上記が失敗したとき Claude が失敗ログを診断し、修正PR（要レビュー）または issue を自動作成 |
+| [`auto-heal.yml`](../.github/workflows/auto-heal.yml) | n8n 更新監視 / リリースが失敗したとき Claude が失敗ログを診断し、修正PR（要レビュー）を作成するか診断結果を Slack に通知 |
 
 主な堅牢化（[#29](https://github.com/jqit-yukiono/n8n-i18n-japanese/pull/29)）:
 
