@@ -39,6 +39,11 @@ jobs:
           SLACK_URL: ${{ github.event.workflow_run.html_url }}
         run: bash "$GITHUB_WORKSPACE/script/slack-notify.sh"
 
+      # Claude はワークスペースを編集できるため、診断後に使う通知スクリプトは
+      # 実行前の内容を退避しておく。
+      - name: 通知スクリプトを退避
+        run: cp "$GITHUB_WORKSPACE/script/slack-notify.sh" "$RUNNER_TEMP/slack-notify.sh"
+
       - name: Diagnose failure and open fix PR (Claude Code)
         timeout-minutes: 35
         uses: anthropics/claude-code-action@v1
@@ -62,9 +67,8 @@ jobs:
                で失敗ログを取得し、根本原因を特定する。
             2. ラベル auto-heal が無ければ
                `gh label create auto-heal -c FBCA04 -d "自動診断・修復"` で作成する。
-            3. 同種の失敗に対する未対応の修正 PR / issue（ラベル auto-heal）が
-               既に無いか `gh pr list --label auto-heal --state open` と
-               `gh issue list --label auto-heal --state open` で確認する。
+            3. 同種の失敗に対する未対応の修正 PR（ラベル auto-heal）が
+               既に無いか `gh pr list --label auto-heal --state open` で確認する。
                既にあれば重複を作らず終了する。
             4. 原因がリポジトリ内のコード・ワークフロー・スクリプトの不具合で
                機械的に修正可能なら:
@@ -74,9 +78,11 @@ jobs:
                  本文に「対象 run の URL・根本原因・修正内容」を記載する。
                - PR は自動マージしない（人間のレビュー前提）。
             5. 原因が外部要因（n8n 上流の障害、ネットワーク、API レート制限、
-               シークレット未設定など）で機械的修正が不適切なら、
-               `gh issue create --label auto-heal` で原因と対処方針を記載した
-               issue を作成する。
+               シークレット未設定など）で機械的修正が不適切なら、原因と対処方針を
+               リポジトリ直下の `.auto-heal-report.md` に 3000 文字以内で書く
+               （後続ステップが Slack に通知する）。このリポジトリは issue が
+               無効なので issue は作らない。レポートはコミットしない。
+               認証情報や秘密の値は書かない。
 
             制約:
             - ロケールデータ（languages/**, script/en.json）は変更しない。
@@ -84,6 +90,26 @@ jobs:
           claude_args: |
             --max-turns 80
             --allowedTools "Read,Write,Edit,Glob,Grep,Bash(gh:*),Bash(git:*),Bash(jq:*),Bash(cat:*),Bash(sed:*),Bash(ls:*),Bash(find:*),Bash(grep:*),Bash(head:*),Bash(tail:*)"
+
+      - name: Slack に外部要因の診断結果を通知
+        if: ${{ !cancelled() }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          REPORT="$GITHUB_WORKSPACE/.auto-heal-report.md"
+          if [ ! -s "$REPORT" ]; then
+            echo "診断レポートなし。通知を省略する"
+            exit 0
+          fi
+          # レポートは失敗ログ由来の外部入力を含みうるため、Slack の制御記法
+          # （<!channel> やリンク）をエスケープする。env: ではなくシェル内で
+          # 設定し、公開される Actions ログに本文を出さない。
+          SLACK_TEXT=$(jq -Rrs '"auto-heal 診断結果\n" + (.[:3000]
+            | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;"))' "$REPORT")
+          export SLACK_TEXT
+          bash "$RUNNER_TEMP/slack-notify.sh"
 
       - name: Slack に auto-heal 自体の失敗を通知
         if: failure()
