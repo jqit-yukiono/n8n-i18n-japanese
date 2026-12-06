@@ -1,0 +1,21 @@
+.github/workflows/release-ja.yml
+  s_a3193ccfc69ed4::t_194a3be9dba21f 200,294,364
+.github/workflows/n8n-monitor-pr.yml
+  s_a3193ccfc69ed4::t_194a3be9dba21f 108,300,437
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b330e7dd2bca4852b3e3e3349bcb426a5fce5819",
+  "prompts": {},
+  "sessions": {
+    "s_a3193ccfc69ed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0051b09-e02b-4c4e-8cf1-1fe600895d5c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
