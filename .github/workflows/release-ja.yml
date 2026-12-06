@@ -197,7 +197,7 @@ jobs:
       - name: Apply Japanese locale and patch
         run: |
           set -euo pipefail
-          cp -r "$GITHUB_WORKSPACE/languages"/* "${{ steps.locales.outputs.dir }}/"
+          cp -R "$GITHUB_WORKSPACE/languages"/* "${{ steps.locales.outputs.dir }}/"
 
           patch_applied=false
           for patch in fix_editor-ui.patch fix_editor-ui.old.patch; do
@@ -291,7 +291,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf editor-ui-dist
-          cp -r "${{ steps.editorui.outputs.dir }}/dist" editor-ui-dist
+          cp -R "${{ steps.editorui.outputs.dir }}/dist" editor-ui-dist
           cp "$GITHUB_WORKSPACE/languages/ja.json" editor-ui-dist/ja.json
       - name: Create editor-ui archive
         run: |
@@ -361,7 +361,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
 
-          if git ls-remote --tags origin "refs/tags/${{ needs.guard.outputs.ja_tag }}" | grep -q .; then
+          if [ -n "$(git ls-remote --tags origin "refs/tags/${{ needs.guard.outputs.ja_tag }}")" ]; then
             echo "Tag already exists on origin: ${{ needs.guard.outputs.ja_tag }}"
             exit 0
           fi
