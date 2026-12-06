@@ -1,0 +1,20 @@
+.github/workflows/n8n-monitor-pr.yml
+  s_a3193ccfc69ed4::t_4f5d088bd83b6d 491
+  s_a3193ccfc69ed4::t_a13022812a9a85 462-490,492-507,516
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "42b9601847a5de49def5be74c44e14246e79734b",
+  "prompts": {},
+  "sessions": {
+    "s_a3193ccfc69ed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0051b09-e02b-4c4e-8cf1-1fe600895d5c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
