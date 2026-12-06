@@ -459,6 +459,52 @@ jobs:
           echo "${{ steps.latest.outputs.version }}" > .n8n-upstream-version
           sed -i -E "s#(^\s*image:\s*n8nio/n8n:).*#\1${{ steps.latest.outputs.version }}#" docker-compose.yml
 
+      - name: Compose PR body from actual changes
+        if: steps.already_done.outputs.skip == 'false'
+        env:
+          N8N_TAG: ${{ steps.latest.outputs.tag }}
+          PATCH_REPAIRED: ${{ steps.apply.outputs.patch_repair_needed }}
+          WORKLIST_COUNT: ${{ steps.worklist.outputs.count }}
+        run: |
+          set -euo pipefail
+          paths=(.n8n-upstream-version docker-compose.yml fix_editor-ui.patch languages/ja.json script/en.json)
+          body="$RUNNER_TEMP/pr-body.md"
+          changed_list=""
+          unchanged_list=""
+          for f in "${paths[@]}"; do
+            stat=$(git diff --numstat -- "$f" | awk '{print "+" $1 "/-" $2}')
+            if [ -n "$stat" ]; then
+              changed_list+="- \`${f}\` (${stat})"$'\n'
+            else
+              unchanged_list+="- \`${f}\`"$'\n'
+            fi
+          done
+          [ -n "$changed_list" ] || changed_list="- なし"$'\n'
+          [ -n "$unchanged_list" ] || unchanged_list="- なし"$'\n'
+          {
+            echo "## 概要"
+            echo "- n8n upstream: \`${N8N_TAG}\`"
+            echo
+            echo "## このPRで実際に変更したファイル"
+            printf '%s' "$changed_list"
+            echo
+            echo "## 変更が無かったもの(上流に差分が無い、または生成結果が同じ)"
+            printf '%s' "$unchanged_list"
+            echo
+            echo "## 自動処理の結果"
+            echo "- 翻訳対象の差分キー数: ${WORKLIST_COUNT:-0}"
+            if [ "${PATCH_REPAIRED:-}" = "true" ]; then
+              echo "- editor-ui パッチ: 適用に失敗したため Claude Code で再生成した"
+            else
+              echo "- editor-ui パッチ: そのまま適用できた"
+            fi
+            echo "- editor-ui のビルドと ja.json の同梱確認: 成功(失敗すればこの PR は作られない)"
+            echo
+            echo "## 検証"
+            echo "- PR checks (format check / n8n smoke test) で確認する"
+          } > "$body"
+          cat "$body"
+
       - name: Create Pull Request
         if: steps.already_done.outputs.skip == 'false'
         id: cpr
@@ -467,18 +513,7 @@ jobs:
           token: ${{ secrets.RELEASE_PAT }}
           branch: auto/n8n-${{ steps.latest.outputs.version }}-ja
           title: "chore: n8n ${{ steps.latest.outputs.version }} 日本語化更新"
-          body: |
-            ## 概要
-            - n8n upstream: `${{ steps.latest.outputs.tag }}`
-            - `script/en.json` を upstream から同期
-            - `languages/ja.json` を再翻訳
-            - `fix_editor-ui.patch` を upstream 構成に合わせて自動更新
-            - `editor-ui-dist` を再生成
-            - `docker-compose.yml` の n8n イメージタグ更新
-            - `.n8n-upstream-version` を更新
-
-            ## 検証
-            - PR checks (format check / n8n smoke test) で確認します。
+          body-path: ${{ runner.temp }}/pr-body.md
           commit-message: "chore: n8n ${{ steps.latest.outputs.version }} 日本語化更新"
           add-paths: |
             .n8n-upstream-version
