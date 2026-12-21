@@ -16,7 +16,32 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  tracks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      json: ${{ steps.read.outputs.json }}
+      max_major: ${{ steps.read.outputs.max_major }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Read release tracks
+        id: read
+        run: |
+          set -euo pipefail
+          # "prefix" is "" for the repository root, "<root>/" otherwise.
+          json=$(jq -c 'map(. + {prefix: (if .root == "." then "" else .root + "/" end)})' .github/tracks.json)
+          echo "json=$json" >> "$GITHUB_OUTPUT"
+          echo "max_major=$(jq 'map(.major) | max' .github/tracks.json)" >> "$GITHUB_OUTPUT"
+
   detect-and-pr:
+    needs: tracks
+    name: detect-and-pr (n8n ${{ matrix.major }}.x)
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.tracks.outputs.json) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -26,19 +51,21 @@ jobs:
 
       - name: Resolve current tracked n8n version
         id: current
+        env:
+          PREFIX: ${{ matrix.prefix }}
         run: |
           set -euo pipefail
-          if [[ -f .n8n-upstream-version ]]; then
-            current=$(tr -d '[:space:]' < .n8n-upstream-version)
+          if [[ -f "${PREFIX}.n8n-upstream-version" ]]; then
+            current=$(tr -d '[:space:]' < "${PREFIX}.n8n-upstream-version")
           else
-            current=$(grep -E '^\s*image:\s*n8nio/n8n:' docker-compose.yml | sed -E 's#^\s*image:\s*n8nio/n8n:##' | tr -d '[:space:]')
+            current=$(grep -E '^\s*image:\s*n8nio/n8n:' "${PREFIX}docker-compose.yml" | sed -E 's#^\s*image:\s*n8nio/n8n:##' | tr -d '[:space:]')
           fi
           current="${current#n8n@}"
           # 現在バージョンが解決できないと CUR_MAJOR が空になり後段の追従判定が
           # 破綻するため、ここで明示的に停止して原因を特定しやすくする。
           if ! [[ "$current" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "現在追従中の n8n バージョンを x.y.z 形式で解決できません: '$current'" >&2
-            echo ".n8n-upstream-version または docker-compose.yml の image タグを確認してください。" >&2
+            echo "${PREFIX}.n8n-upstream-version または docker-compose.yml の image タグを確認してください。" >&2
             exit 1
           fi
           echo "version=$current" >> "$GITHUB_OUTPUT"
@@ -50,6 +77,8 @@ jobs:
         env:
           GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CUR_MAJOR: ${{ steps.current.outputs.major }}
+          CUR_VERSION: ${{ steps.current.outputs.version }}
+          MAX_TRACKED_MAJOR: ${{ needs.tracks.outputs.max_major }}
         run: |
           set -euo pipefail
 
@@ -61,14 +90,18 @@ jobs:
               "$1"
           }
 
-          releases=$(gh_api "https://api.github.com/repos/n8n-io/n8n/releases?per_page=100")
+          # 複数メジャーが並行してリリースされるため、古いメジャーが直近 100 件から
+          # 外れないよう 3 ページ分を読む。
+          releases=$(for page in 1 2 3; do
+            gh_api "https://api.github.com/repos/n8n-io/n8n/releases?per_page=100&page=${page}"
+          done | jq -s 'add')
 
           # 現在追従中のメジャー内で安定版(n8n@X.Y.Z)の semver 最大を採用する。
           # releases API は公開日順で返り、n8n は旧マイナー系へパッチをバックポート
           # 公開するため、先頭(=最新公開)ではなく semver 最大を選ばないと過去
           # バージョンを掴む。prerelease/draft は除外(next/RC を自動ビルド対象外)。
           # メジャー越えは editor-ui patch 非互換のリスクがあるため自動追従せず、
-          # .n8n-upstream-version のメジャーを人手で上げたときだけ移行する。
+          # .github/tracks.json にトラックを追加したときだけ追従する。
           tag=$(jq -r --arg M "$CUR_MAJOR" '[.[] | select(.prerelease == false and .draft == false) | .tag_name | select(test("^n8n@[0-9]+\\.[0-9]+\\.[0-9]+$")) | select((ltrimstr("n8n@") | split(".")[0]) == $M)] | sort_by(ltrimstr("n8n@") | split(".") | map(tonumber)) | last // ""' <<<"$releases")
 
           # Fallback for API anomalies. tags API は prerelease 情報を持たないため
@@ -78,15 +111,16 @@ jobs:
               | jq -r --arg M "$CUR_MAJOR" '[.[].name | select(test("^n8n@[0-9]+\\.[0-9]+\\.[0-9]+$")) | select((ltrimstr("n8n@") | split(".")[0]) == $M)] | sort_by(ltrimstr("n8n@") | split(".") | map(tonumber)) | last // ""')
           fi
 
+          # 追従中のメジャーに新しいリリースが無い場合は現行版のままとする。
           if [[ -z "$tag" || "$tag" == "null" ]]; then
-            echo "Failed to resolve a concrete n8n release tag"
-            exit 1
+            echo "::warning::n8n v${CUR_MAJOR} の新しいリリースが見つかりません。"
+            tag="n8n@${CUR_VERSION}"
           fi
 
           # より新しい安定版メジャーが存在する場合は通知のみ(自動追従はしない)。
           newer_major=$(jq -r '[.[] | select(.prerelease == false and .draft == false) | .tag_name | select(test("^n8n@[0-9]+\\.[0-9]+\\.[0-9]+$")) | (ltrimstr("n8n@") | split(".")[0] | tonumber)] | max // 0' <<<"$releases")
-          if [[ "$newer_major" -gt "$CUR_MAJOR" ]]; then
-            echo "::warning::新しいメジャー n8n v${newer_major} が存在します(現在 major ${CUR_MAJOR})。メジャー移行は editor-ui patch 更新を伴うため、.n8n-upstream-version のメジャーを手動で更新してください。"
+          if [[ "$newer_major" -gt "$MAX_TRACKED_MAJOR" ]]; then
+            echo "::warning::新しいメジャー n8n v${newer_major} が存在します(追従中の最大 major ${MAX_TRACKED_MAJOR})。追加する場合は .github/tracks.json にトラックを追加してください。"
           fi
 
           version="${tag#n8n@}"
@@ -141,7 +175,7 @@ jobs:
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/script/update-editor-ui-patch.sh" \
             "$GITHUB_WORKSPACE/n8n" \
-            "$GITHUB_WORKSPACE/fix_editor-ui.patch"
+            "$GITHUB_WORKSPACE/${{ matrix.prefix }}fix_editor-ui.patch"
 
       - name: Install n8n dependencies
         if: steps.already_done.outputs.skip == 'false'
@@ -192,7 +226,7 @@ jobs:
           work_dir="$GITHUB_WORKSPACE/.l10n-work"
           mkdir -p "$work_dir"
           new_en="${{ steps.locales.outputs.dir }}/en.json"
-          old_en="$GITHUB_WORKSPACE/script/en.json"
+          old_en="$GITHUB_WORKSPACE/${{ matrix.prefix }}script/en.json"
 
           # 旧英語が無ければ全キーを新規扱い（空オブジェクトと比較）。
           old_src="$old_en"
@@ -265,7 +299,7 @@ jobs:
           set -euo pipefail
           work_dir="$GITHUB_WORKSPACE/.l10n-work"
           new_en="${{ steps.locales.outputs.dir }}/en.json"
-          ja_file="$GITHUB_WORKSPACE/languages/ja.json"
+          ja_file="$GITHUB_WORKSPACE/${{ matrix.prefix }}languages/ja.json"
           tr_file="$work_dir/translated.json"
 
           # 差分が無い場合（翻訳ステップ未実行）は空の翻訳で扱う。
@@ -289,7 +323,7 @@ jobs:
           ' > "$work_dir/ja_merged.json"
 
           mv "$work_dir/ja_merged.json" "$ja_file"
-          cp "$new_en" "$GITHUB_WORKSPACE/script/en.json"
+          cp "$new_en" "$GITHUB_WORKSPACE/${{ matrix.prefix }}script/en.json"
           echo "Merged ja.json keys: $(jq '[paths(scalars)] | length' "$ja_file")"
 
       - name: Apply Japanese locale and patch
@@ -297,10 +331,10 @@ jobs:
         if: steps.already_done.outputs.skip == 'false'
         run: |
           set -euo pipefail
-          cp -R "$GITHUB_WORKSPACE/languages"/* "${{ steps.locales.outputs.dir }}/"
+          cp -R "$GITHUB_WORKSPACE/${{ matrix.prefix }}languages"/* "${{ steps.locales.outputs.dir }}/"
 
           patch_applied=false
-          for patch in fix_editor-ui.patch fix_editor-ui.old.patch; do
+          for patch in "${{ matrix.prefix }}fix_editor-ui.patch" fix_editor-ui.old.patch; do
             if git -C "$GITHUB_WORKSPACE/n8n" apply --check "$GITHUB_WORKSPACE/$patch" >/dev/null 2>&1; then
               git -C "$GITHUB_WORKSPACE/n8n" apply "$GITHUB_WORKSPACE/$patch"
               echo "Applied patch: $patch"
@@ -337,17 +371,17 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           prompt: |
-            fix_editor-ui.patch が ${{ github.workspace }}/n8n の editor-ui ソースへ
+            ${{ matrix.prefix }}fix_editor-ui.patch が ${{ github.workspace }}/n8n の editor-ui ソースへ
             適用できなかった。このパッチの目的は、editor-ui がランタイムで
             languages/ja.json を読み込めるようにする App.vue 等の改変
             （ソース内マーカー: loadLanguage('ja' ）。
             手順:
-            1. fix_editor-ui.patch の意図と、現在の n8n editor-ui のディレクトリ構成を
+            1. ${{ matrix.prefix }}fix_editor-ui.patch の意図と、現在の n8n editor-ui のディレクトリ構成を
                調査する（上流でファイルが移動・改名された可能性がある）。
-            2. 同じ意図の変更を現行構成へ適用できるよう、リポジトリルートの
-               fix_editor-ui.patch を再生成して上書きする。
-            3. `git -C n8n apply --check fix_editor-ui.patch` が成功することを確認する。
-            リポジトリルートの fix_editor-ui.patch のみを編集し、
+            2. 同じ意図の変更を現行構成へ適用できるよう、
+               ${{ github.workspace }}/${{ matrix.prefix }}fix_editor-ui.patch を再生成して上書きする。
+            3. `git -C n8n apply --check ${{ github.workspace }}/${{ matrix.prefix }}fix_editor-ui.patch` が成功することを確認する。
+            ${{ matrix.prefix }}fix_editor-ui.patch のみを編集し、
             git の commit / push やブランチ作成はしないこと。
           claude_args: |
             --max-turns 80
@@ -357,8 +391,8 @@ jobs:
         if: steps.already_done.outputs.skip == 'false' && steps.apply.outputs.patch_repair_needed == 'true'
         run: |
           set -euo pipefail
-          if git -C "$GITHUB_WORKSPACE/n8n" apply --check "$GITHUB_WORKSPACE/fix_editor-ui.patch" >/dev/null 2>&1; then
-            git -C "$GITHUB_WORKSPACE/n8n" apply "$GITHUB_WORKSPACE/fix_editor-ui.patch"
+          if git -C "$GITHUB_WORKSPACE/n8n" apply --check "$GITHUB_WORKSPACE/${{ matrix.prefix }}fix_editor-ui.patch" >/dev/null 2>&1; then
+            git -C "$GITHUB_WORKSPACE/n8n" apply "$GITHUB_WORKSPACE/${{ matrix.prefix }}fix_editor-ui.patch"
             echo "Applied repaired patch: fix_editor-ui.patch"
           else
             echo "Claude Code repair did not produce an applicable patch." >&2
@@ -435,7 +469,7 @@ jobs:
           set -euo pipefail
           rm -rf "$GITHUB_WORKSPACE/editor-ui-dist"
           cp -R "${{ steps.editorui.outputs.dir }}/dist" "$GITHUB_WORKSPACE/editor-ui-dist"
-          cp "$GITHUB_WORKSPACE/languages/ja.json" "$GITHUB_WORKSPACE/editor-ui-dist/ja.json"
+          cp "$GITHUB_WORKSPACE/${{ matrix.prefix }}languages/ja.json" "$GITHUB_WORKSPACE/editor-ui-dist/ja.json"
           tar -czf "$GITHUB_WORKSPACE/editor-ui.tar.gz" -C "$GITHUB_WORKSPACE" editor-ui-dist
 
       - name: Verify ja.json in editor-ui archive
@@ -456,10 +490,13 @@ jobs:
         if: steps.already_done.outputs.skip == 'false'
         run: |
           set -euo pipefail
-          echo "${{ steps.latest.outputs.version }}" > .n8n-upstream-version
-          sed -i -E "s#(^\s*image:\s*n8nio/n8n:).*#\1${{ steps.latest.outputs.version }}#" docker-compose.yml
+          echo "${{ steps.latest.outputs.version }}" > "${{ matrix.prefix }}.n8n-upstream-version"
+          if [[ -f "${{ matrix.prefix }}docker-compose.yml" ]]; then
+            sed -i -E "s#(^\s*image:\s*n8nio/n8n:).*#\1${{ steps.latest.outputs.version }}#" "${{ matrix.prefix }}docker-compose.yml"
+          fi
 
       - name: Compose PR body from actual changes
+        id: prbody
         if: steps.already_done.outputs.skip == 'false'
         env:
           N8N_TAG: ${{ steps.latest.outputs.tag }}
@@ -467,7 +504,15 @@ jobs:
           WORKLIST_COUNT: ${{ steps.worklist.outputs.count }}
         run: |
           set -euo pipefail
-          paths=(.n8n-upstream-version docker-compose.yml fix_editor-ui.patch languages/ja.json script/en.json)
+          paths=()
+          for f in .n8n-upstream-version docker-compose.yml fix_editor-ui.patch languages/ja.json script/en.json; do
+            if [[ -f "${{ matrix.prefix }}$f" ]]; then paths+=("${{ matrix.prefix }}$f"); fi
+          done
+          {
+            echo "add_paths<<EOF"
+            printf '%s\n' "${paths[@]}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
           body="$RUNNER_TEMP/pr-body.md"
           changed_list=""
           unchanged_list=""
@@ -515,12 +560,7 @@ jobs:
           title: "chore: n8n ${{ steps.latest.outputs.version }} 日本語化更新"
           body-path: ${{ runner.temp }}/pr-body.md
           commit-message: "chore: n8n ${{ steps.latest.outputs.version }} 日本語化更新"
-          add-paths: |
-            .n8n-upstream-version
-            docker-compose.yml
-            fix_editor-ui.patch
-            languages/ja.json
-            script/en.json
+          add-paths: ${{ steps.prbody.outputs.add_paths }}
           delete-branch: true
           labels: |
             automated
