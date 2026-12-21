@@ -1,0 +1,28 @@
+.github/workflows/release-track.yml
+  s_5b7037f1e7335a::t_42edab50e0f069 1-369
+.github/tracks.json
+  s_5b7037f1e7335a::t_42edab50e0f069 1-3
+.github/workflows/pr-validate.yml
+  s_5b7037f1e7335a::t_c7186900beeadb 47-52,55,72-87,92-97,105-112,151-161,163-168,175,246-255
+.github/workflows/n8n-monitor-pr.yml
+  s_5b7037f1e7335a::t_42edab50e0f069 19-37,39-44,54-55,58-59,61,68,80-81,93-97,104,114,116-117,122-123,178,229,302,326,334,337,374,379,381-384,394-395,472,493-496,499,507-515,563
+.github/workflows/release-ja.yml
+  s_5b7037f1e7335a::t_42edab50e0f069 10-11,27,29,31,36-37,40,42,45,47-57
+  s_5b7037f1e7335a::t_c7186900beeadb 41,46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4415c44bc16891d269cf4c02b59088a3dd6f4833",
+  "prompts": {},
+  "sessions": {
+    "s_5b7037f1e7335a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bd624f-acea-43c8-9219-beca4b006aa1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
