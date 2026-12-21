@@ -4,6 +4,10 @@ name: トラック別リリース
 "on":
   workflow_call:
     inputs:
+      major:
+        description: n8n major version of this track
+        required: true
+        type: number
       prefix:
         description: Track directory with trailing slash, empty for the repository root
         required: true
@@ -352,6 +356,7 @@ jobs:
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/n8n-ja:${{ needs.guard.outputs.ja_tag }}
             ${{ inputs.latest && format('{0}/n8n-ja:latest-ja', secrets.DOCKERHUB_USERNAME) || '' }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/n8n-ja:${{ inputs.major }}-latest-ja
 
       - name: Create and push git tag
         if: ${{ !env.ACT }}

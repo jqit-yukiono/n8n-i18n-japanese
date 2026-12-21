@@ -1,0 +1,28 @@
+diff --git a/packages/frontend/editor-ui/src/app/App.vue b/packages/frontend/editor-ui/src/app/App.vue
+--- a/packages/frontend/editor-ui/src/app/App.vue
++++ b/packages/frontend/editor-ui/src/app/App.vue
+@@ -26,8 +26,10 @@
+ import LoadingView from '@/app/views/LoadingView.vue';
+ import { locale } from '@n8n/design-system';
+ import { registerTimeAgoLocale } from '@/app/utils/timeAgoLocale';
+-import { setLanguage } from '@n8n/i18n';
++import { loadLanguage, setLanguage } from '@n8n/i18n';
++import type { LocaleMessages } from '@n8n/i18n';
+ // Note: no need to import en.json here; default 'en' is handled via setLanguage
++import japaneseBaseText from '@n8n/i18n/locales/ja.json';
+ import { useRootStore } from '@n8n/stores/useRootStore';
+ import axios from 'axios';
+ import { computed, onMounted, provide, ref, shallowRef, watch } from 'vue';
+@@ -127,7 +129,11 @@
+ watch(
+ 	defaultLocale,
+ 	async (newLocale) => {
+-		setLanguage(newLocale);
++		if (newLocale === 'ja') {
++			loadLanguage('ja', japaneseBaseText as unknown as LocaleMessages);
++		} else {
++			setLanguage(newLocale);
++		}
+ 
+ 		axios.defaults.headers.common['Accept-Language'] = newLocale;
+ 

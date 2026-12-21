@@ -417,7 +417,7 @@ jobs:
                ので、具体的な指摘として扱う（取得失敗時は note フィールドのみ
                の内容になっているので、その場合は無視してよい）。
             2. 指摘事項のうち、以下の範囲に限定して機械的に修正可能なものだけ対応する:
-                 - languages/ 配下の翻訳ファイル
+                 - languages/ と v*/languages/ 配下の翻訳ファイル
                  - script/ 配下のスクリプト
                  - .github/workflows/ 配下のワークフロー
                  - Dockerfile / docker-compose.yml
