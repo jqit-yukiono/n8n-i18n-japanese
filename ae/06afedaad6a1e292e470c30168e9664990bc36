@@ -1,0 +1,43 @@
+CLAUDE.md
+  s_5b7037f1e7335a::t_1be146c8854936 17,41
+v3/languages/ja.json
+  s_5b7037f1e7335a::t_1be146c8854936 1-11881
+.github/Skills.md
+  s_5b7037f1e7335a::t_1be146c8854936 109-110
+.github/copilot-instructions.md
+  s_5b7037f1e7335a::t_1be146c8854936 69
+.github/workflows/release-ja.yml
+  s_5b7037f1e7335a::t_1be146c8854936 55
+.github/workflows/auto-heal.yml
+  s_5b7037f1e7335a::t_1be146c8854936 88
+AGENTS.md
+  s_5b7037f1e7335a::t_1be146c8854936 33
+v3/fix_editor-ui.patch
+  s_5b7037f1e7335a::t_1be146c8854936 1-28
+v3/.n8n-upstream-version
+  s_5b7037f1e7335a::t_1be146c8854936 1
+v3/script/en.json
+  s_5b7037f1e7335a::t_1be146c8854936 1-11896
+.github/workflows/release-track.yml
+  s_5b7037f1e7335a::t_1be146c8854936 7-10,359
+.github/tracks.json
+  s_5b7037f1e7335a::t_1be146c8854936 2-3
+.github/workflows/copilot-review-handler.yml
+  s_5b7037f1e7335a::t_1be146c8854936 420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae06afedaad6a1e292e470c30168e9664990bc36",
+  "prompts": {},
+  "sessions": {
+    "s_5b7037f1e7335a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bd624f-acea-43c8-9219-beca4b006aa1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
