@@ -44,15 +44,15 @@ jobs:
                   set -euo pipefail
                   node - <<'NODE'
                   const fs = require('fs');
-                  const files = [
-                    'languages/ja.json',
-                    'script/en.json',
-                    '.env.example',
-                    'docker-compose.yml',
-                  ];
+                  const tracks = JSON.parse(fs.readFileSync('.github/tracks.json', 'utf8'));
+                  const locales = tracks.flatMap(({ root }) => {
+                    const prefix = root === '.' ? '' : `${root}/`;
+                    return [`${prefix}languages/ja.json`, `${prefix}script/en.json`];
+                  });
+                  const files = [...locales, '.env.example', 'docker-compose.yml'];
 
                   // Strict JSON check for locale files
-                  for (const file of ['languages/ja.json', 'script/en.json']) {
+                  for (const file of locales) {
                     JSON.parse(fs.readFileSync(file, 'utf8'));
                   }
 
@@ -69,17 +69,46 @@ jobs:
             - name: Check translator script syntax
               run: node --check script/translate-google.js
 
-    n8n-smoke-test:
+    tracks:
+        runs-on: ubuntu-latest
+        outputs:
+            json: ${{ steps.read.outputs.json }}
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v5
+
+            - name: Read release tracks
+              id: read
+              run: |
+                  set -euo pipefail
+                  json=$(jq -c 'map(. + {prefix: (if .root == "." then "" else .root + "/" end)})' .github/tracks.json)
+                  echo "json=$json" >> "$GITHUB_OUTPUT"
+
+    n8n-smoke-track:
         runs-on: ubuntu-latest
         needs:
             - yaml-workflow-lint
             - format-check
+            - tracks
+        name: n8n-smoke-track (n8n ${{ matrix.major }}.x)
+        strategy:
+            fail-fast: false
+            matrix:
+                include: ${{ fromJSON(needs.tracks.outputs.json) }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v5
 
             - name: Prepare environment file
               run: cp .env.example .env
+
+            - name: Use the n8n version of this track
+              run: |
+                  set -euo pipefail
+                  version=$(cat "${{ matrix.prefix }}.n8n-upstream-version")
+                  if [[ -n "${{ matrix.prefix }}" ]]; then
+                    sed -i -E "s#(^\s*image:\s*n8nio/n8n:).*#\1${version}#" docker-compose.yml
+                  fi
 
             - name: Start n8n container
               run: docker compose up -d n8ntest
@@ -119,15 +148,31 @@ jobs:
               if: always()
               run: docker compose down -v
 
-    n8n-ja-smoke-test:
+    n8n-smoke-test:
         runs-on: ubuntu-latest
+        needs: n8n-smoke-track
+        if: always()
+        steps:
+            - name: Check all tracks
+              env:
+                  RESULT: ${{ needs.n8n-smoke-track.result }}
+              run: test "$RESULT" = "success"
+
+    n8n-ja-smoke-track:
+        runs-on: ubuntu-latest
+        needs: tracks
+        name: n8n-ja-smoke-track (n8n ${{ matrix.major }}.x)
+        strategy:
+            fail-fast: false
+            matrix:
+                include: ${{ fromJSON(needs.tracks.outputs.json) }}
         steps:
             - name: Checkout repository
               uses: actions/checkout@v5
 
             - name: Resolve n8n version
               id: n8n_version
-              run: echo "value=$(cat .n8n-upstream-version)" >> "$GITHUB_OUTPUT"
+              run: echo "value=$(cat "${{ matrix.prefix }}.n8n-upstream-version")" >> "$GITHUB_OUTPUT"
 
             - name: Create dummy editor-ui archive
               run: |
@@ -198,3 +243,13 @@ jobs:
                   docker run --rm -v "$workdir:/work" -w /work --entrypoint unzip n8n-ja-smoke:test -o t.zip -d extracted
                   grep -qx hello "$workdir/extracted/a.txt"
                   docker run --rm -v "$workdir:/work" -w /work --entrypoint yq n8n-ja-smoke:test -o=json in.yaml
+
+    n8n-ja-smoke-test:
+        runs-on: ubuntu-latest
+        needs: n8n-ja-smoke-track
+        if: always()
+        steps:
+            - name: Check all tracks
+              env:
+                  RESULT: ${{ needs.n8n-ja-smoke-track.result }}
+              run: test "$RESULT" = "success"
