@@ -1,0 +1,23 @@
+.github/workflows/release-track.yml
+  s_5b7037f1e7335a::t_b8e29df7aea9a7 219,224,272,288,295
+script/update-editor-ui-patch.sh
+  s_5b7037f1e7335a::t_2a01a700014f13 8-12,35-40,42-44,46-48
+.github/workflows/n8n-monitor-pr.yml
+  s_5b7037f1e7335a::t_b8e29df7aea9a7 351,356,446,462,469
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ef6846b602929624981f84a03b3c260e916135e",
+  "prompts": {},
+  "sessions": {
+    "s_5b7037f1e7335a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bd624f-acea-43c8-9219-beca4b006aa1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
