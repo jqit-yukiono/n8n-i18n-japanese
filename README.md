@@ -243,6 +243,8 @@ docker compose run --rm translator
 
 - n8n-ja イメージは [Dockerfile.n8n-ja](Dockerfile.n8n-ja) を使って作成します。
 - タグ採番は、同一 n8n バージョンに対して `-ja.N` をインクリメントします。
+- Docker タグは n8n メジャー別にも公開します。`latest-ja` は最新メジャー（現在 3 系）を指し、`2-latest-ja` / `3-latest-ja` は各メジャーの最新を指します。2 系を使い続ける場合は `2-latest-ja` か `2.x.y-ja.N` に固定してください。
+- 2 系 → 3 系はメジャーアップグレードです。移行前に n8n の Migration Report を確認し、データのバックアップを取ってください。
 - ワークフロー構成・Copilot レビューの contract・ブランチ命名規約の詳細は [.github/Skills.md](.github/Skills.md) を参照してください。
 
 ## コントリビューション
