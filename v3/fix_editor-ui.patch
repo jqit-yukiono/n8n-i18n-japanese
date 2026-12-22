@@ -1,28 +1,24 @@
-diff --git a/packages/frontend/editor-ui/src/app/App.vue b/packages/frontend/editor-ui/src/app/App.vue
---- a/packages/frontend/editor-ui/src/app/App.vue
-+++ b/packages/frontend/editor-ui/src/app/App.vue
-@@ -29,8 +29,10 @@
- import LoadingView from '@/app/views/LoadingView.vue';
- import { locale } from '@n8n/design-system';
- import { registerTimeAgoLocale } from '@/app/utils/timeAgoLocale';
--import { setLanguage } from '@n8n/i18n';
-+import { loadLanguage, setLanguage } from '@n8n/i18n';
-+import type { LocaleMessages } from '@n8n/i18n';
- // Note: no need to import en.json here; default 'en' is handled via setLanguage
+diff --git a/packages/frontend/editor-ui/src/app/init/uiCatalog.ts b/packages/frontend/editor-ui/src/app/init/uiCatalog.ts
+--- a/packages/frontend/editor-ui/src/app/init/uiCatalog.ts
++++ b/packages/frontend/editor-ui/src/app/init/uiCatalog.ts
+@@ -1,6 +1,7 @@
+ import axios from 'axios';
+ import { locale as designSystemLocale } from '@n8n/design-system';
+ import { i18n, loadLanguage, setLanguage } from '@n8n/i18n';
 +import japaneseBaseText from '@n8n/i18n/locales/ja.json';
  import { useRootStore } from '@n8n/stores/useRootStore';
- import axios from 'axios';
- import { computed, onMounted, provide, ref, shallowRef, watch } from 'vue';
-@@ -133,7 +135,11 @@
- watch(
- 	defaultLocale,
- 	async (newLocale) => {
--		setLanguage(newLocale);
-+		if (newLocale === 'ja') {
-+			loadLanguage('ja', japaneseBaseText as unknown as LocaleMessages);
-+		} else {
-+			setLanguage(newLocale);
-+		}
+ import { useSettingsStore } from '@n8n/stores/settings.store';
+ import { isRecord } from '@n8n/utils/is-record';
+@@ -12,7 +13,11 @@
+ let latestRequest = 0;
  
- 		axios.defaults.headers.common['Accept-Language'] = newLocale;
- 
+ export function switchLocale(code: string) {
+-	setLanguage(code);
++	if (code === 'ja') {
++		loadLanguage('ja', japaneseBaseText);
++	} else {
++		setLanguage(code);
++	}
+ 	// The backend translates node and credential text into the language of the request.
+ 	axios.defaults.headers.common['Accept-Language'] = code;
+ 	void designSystemLocale.use(code);
