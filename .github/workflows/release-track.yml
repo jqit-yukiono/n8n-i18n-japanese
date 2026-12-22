@@ -254,7 +254,13 @@ jobs:
         working-directory: n8n
 
       - name: Build editor-ui with dependencies
-        run: pnpm --filter n8n-editor-ui... build
+        run: |
+          set -euo pipefail
+          # n8n 3.7 renamed @n8n/vitest-config's `build` to `build:test-tooling`; design-system's
+          # vite.config imports its dist, so build it explicitly (no-op when a script is absent).
+          pnpm --filter @n8n/vitest-config --if-present build
+          pnpm --filter @n8n/vitest-config --if-present build:test-tooling
+          pnpm --filter n8n-editor-ui... build
         working-directory: n8n
 
       - name: Verify Japanese localization artifacts
