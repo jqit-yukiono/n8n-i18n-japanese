@@ -5,6 +5,11 @@ N8N_ROOT="${1:-n8n}"
 PATCH_OUT="${2:-fix_editor-ui.patch}"
 
 TARGET_REL="packages/frontend/editor-ui/src/app/App.vue"
+# n8n 3.7 moved the locale switch from App.vue into init/uiCatalog.ts (switchLocale).
+CATALOG_REL="packages/frontend/editor-ui/src/app/init/uiCatalog.ts"
+if [[ -f "$N8N_ROOT/$CATALOG_REL" ]] && grep -Fq "export function switchLocale" "$N8N_ROOT/$CATALOG_REL"; then
+  TARGET_REL="$CATALOG_REL"
+fi
 TARGET_FILE="$N8N_ROOT/$TARGET_REL"
 
 if [[ ! -f "$TARGET_FILE" ]]; then
@@ -27,15 +32,20 @@ raw_diff="$tmp_dir/raw.diff"
 cp "$TARGET_FILE" "$orig_file"
 cp "$TARGET_FILE" "$new_file"
 
-# Import loadLanguage and ja base text for runtime locale injection.
-perl -0777 -i -pe "s#import \{ setLanguage \} from '\@n8n/i18n';#import { loadLanguage, setLanguage } from '\@n8n/i18n';\nimport type { LocaleMessages } from '\@n8n/i18n';#" "$new_file"
+if [[ "$TARGET_REL" == "$CATALOG_REL" ]]; then
+  perl -0777 -i -pe "s#(import \{ useRootStore \} from '\@n8n/stores/useRootStore';)#import japaneseBaseText from '\@n8n/i18n/locales/ja.json';\n\$1#" "$new_file"
+  perl -0777 -i -pe "s#(export function switchLocale\(code: string\) \{\n)\tsetLanguage\(code\);\n#\$1\tif (code === 'ja') {\n\t\tloadLanguage('ja', japaneseBaseText);\n\t} else {\n\t\tsetLanguage(code);\n\t}\n#" "$new_file"
+else
+  # Import loadLanguage and ja base text for runtime locale injection.
+  perl -0777 -i -pe "s#import \{ setLanguage \} from '\@n8n/i18n';#import { loadLanguage, setLanguage } from '\@n8n/i18n';\nimport type { LocaleMessages } from '\@n8n/i18n';#" "$new_file"
 
-if ! grep -Fq "import japaneseBaseText from '@n8n/i18n/locales/ja.json';" "$new_file"; then
-  perl -0777 -i -pe "s#import \{ useRootStore \} from '\@n8n/stores/useRootStore';#import japaneseBaseText from '\@n8n/i18n/locales/ja.json';\nimport { useRootStore } from '\@n8n/stores/useRootStore';#" "$new_file"
+  if ! grep -Fq "import japaneseBaseText from '@n8n/i18n/locales/ja.json';" "$new_file"; then
+    perl -0777 -i -pe "s#import \{ useRootStore \} from '\@n8n/stores/useRootStore';#import japaneseBaseText from '\@n8n/i18n/locales/ja.json';\nimport { useRootStore } from '\@n8n/stores/useRootStore';#" "$new_file"
+  fi
+
+  # Switch locale handling to load ja messages explicitly.
+  perl -0777 -i -pe "s#\n\t\tsetLanguage\(newLocale\);\n#\n\t\tif (newLocale === 'ja') {\n\t\t\tloadLanguage('ja', japaneseBaseText as unknown as LocaleMessages);\n\t\t} else {\n\t\t\tsetLanguage(newLocale);\n\t\t}\n#" "$new_file"
 fi
-
-# Switch locale handling to load ja messages explicitly.
-perl -0777 -i -pe "s#\n\t\tsetLanguage\(newLocale\);\n#\n\t\tif (newLocale === 'ja') {\n\t\t\tloadLanguage('ja', japaneseBaseText as unknown as LocaleMessages);\n\t\t} else {\n\t\t\tsetLanguage(newLocale);\n\t\t}\n#" "$new_file"
 
 if cmp -s "$orig_file" "$new_file"; then
   echo "Failed to produce patch content changes from $TARGET_REL" >&2
