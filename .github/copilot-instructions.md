@@ -66,6 +66,6 @@ VERDICT: REQUEST_CHANGES
 
 ## やってはいけないこと
 
-- `languages/ja.json` の機械的な書き換えを Copilot レビュー自身が行わない（翻訳フロー専用）。
+- `languages/ja.json`（`v*/` 配下を含む）の機械的な書き換えを Copilot レビュー自身が行わない（翻訳フロー専用）。
 - `main` への直接 push を含む差分を承認しない。
 - 認証情報の焼き込みを承認しない。

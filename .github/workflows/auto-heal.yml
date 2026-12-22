@@ -85,7 +85,7 @@ jobs:
                認証情報や秘密の値は書かない。
 
             制約:
-            - ロケールデータ（languages/**, script/en.json）は変更しない。
+            - ロケールデータ（languages/**, script/en.json, v*/languages/**, v*/script/en.json）は変更しない。
             - main への直接 push や既存 PR の自動マージはしない。
           claude_args: |
             --max-turns 80

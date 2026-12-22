@@ -106,7 +106,8 @@
 
 ## やってはいけないこと
 
-- `languages/**` / `script/en.json` を `auto-heal` 等の機械的修正対象に含めない。
+- `languages/**` / `script/en.json`（`v*/` 配下を含む）を `auto-heal` 等の機械的修正対象に含めない。
+- 追従するメジャーは [`.github/tracks.json`](tracks.json) で定義する。2 系はリポジトリ直下、3 系は `v3/` を使う。
 - `main` への直接 push / `--no-verify` でのコミット / 自分発の PR を自分でマージ。
 - リリースタグの再採番。`<n8n_version>-ja.N` の N は単調増加。
 - イメージに Anthropic API キーや Docker Hub トークンを焼き込む。すべて実行時 env / Secrets。

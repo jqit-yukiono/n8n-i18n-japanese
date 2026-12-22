@@ -52,6 +52,7 @@ jobs:
     # "release" is false while a new track is still being prepared.
     uses: ./.github/workflows/release-track.yml
     with:
+      major: ${{ matrix.major }}
       prefix: ${{ matrix.prefix }}
       latest: ${{ matrix.latest }}
     secrets: inherit

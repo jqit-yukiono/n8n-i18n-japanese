@@ -14,7 +14,7 @@
 - `main` / `master` / `Release` への直接コミット禁止。必ず作業ブランチを切る。
 - コミットメッセージはプレフィックス付き: `feat:` / `fix:` / `chore:` / `docs:` / `refactor:` / `test:` / `ci:` / `style:` / `perf:`。
 - プッシュ前にブランチの作業コミットは可能なら 1 つに squash する。
-- `languages/**` および `script/en.json` は機械翻訳フロー以外で変更しない。
+- `languages/**` および `script/en.json`（`v*/` 配下の同名ファイルを含む）は機械翻訳フロー以外で変更しない。
 - 認証情報（Anthropic API キー / Docker Hub トークン / OAuth トークン）をリポジトリにコミットしない。`secrets.*` / 実行時 env のみ。
 
 ## 推奨パターン
@@ -38,7 +38,7 @@ push 前に Claude Code の `/code-review` で自己レビューし、reviewer �
 位置付け:
 
 - `/code-review --fix` は Claude モデル判断による **PR 提出品質を上げるための上流フィルタ**であり、Jenkins ゲート（`yaml-workflow-lint` / `format-check` / `n8n-smoke-test`）と Copilot レビュー（VERDICT 経由）の代替ではない。CI 側ゲートは引き続き必須。
-- `languages/**` / `script/en.json` は機械翻訳フロー専用のため、`/code-review --fix` の適用対象に含めない。`--fix` 後の `git diff` でこれらが変更されていたら revert する。
+- `languages/**` / `script/en.json`（`v*/` 配下を含む）は機械翻訳フロー専用のため、`/code-review --fix` の適用対象に含めない。`--fix` 後の `git diff` でこれらが変更されていたら revert する。
 
 ## やりがちな落とし穴
 
