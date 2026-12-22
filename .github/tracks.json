@@ -1,4 +1,4 @@
 [
   { "major": 2, "root": ".", "latest": true, "release": true },
-  { "major": 3, "root": "v3", "latest": false, "release": false }
+  { "major": 3, "root": "v3", "latest": false, "release": true }
 ]
