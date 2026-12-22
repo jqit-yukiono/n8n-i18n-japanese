@@ -1,0 +1,21 @@
+.github/tracks.json
+  s_5b7037f1e7335a::t_b51fb9e7a8ec12 2-13
+README.md
+  s_5b7037f1e7335a::t_302a929b3d5f4e 246-247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97f53e25069032a533620bf4682683f79fd14f4c",
+  "prompts": {},
+  "sessions": {
+    "s_5b7037f1e7335a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bd624f-acea-43c8-9219-beca4b006aa1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
