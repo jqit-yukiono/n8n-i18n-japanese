@@ -111,35 +111,34 @@ PROMPT
   delay=2
   while true; do
     attempt=$((attempt + 1))
+    rm -f "$out_file"
     # Feed the prompt via stdin (`set +o pipefail` would mask claude's exit
     # status when piped through tee). Capture status via PIPESTATUS instead.
     set -o pipefail
-    if printf '%s\n' "$prompt" | claude "${claude_args[@]}" 2>&1 | tee -a "$translate_log"; then
+    failure=""
+    if ! printf '%s\n' "$prompt" | claude "${claude_args[@]}" 2>&1 | tee -a "$translate_log"; then
+      failure="claude CLI failed"
+    elif [[ ! -f "$out_file" ]]; then
+      failure="no output produced ($out_file)"
+    # Validate output: must be a JSON object whose key set exactly matches the
+    # input's. Key count alone misses key renames or duplications.
+    elif ! jq -e --slurpfile ref "$in_file" '
+      type == "object"
+      and (keys_unsorted | sort) == ($ref[0] | keys_unsorted | sort)
+    ' "$out_file" > /dev/null; then
+      failure="key set mismatch or invalid JSON ($out_file)"
+    fi
+    if [[ -z "$failure" ]]; then
       break
     fi
     if [[ "$attempt" -ge "$max_retries" ]]; then
-      echo "::error::claude failed on chunk $current ($in_file) after $max_retries attempts" >&2
+      echo "::error::Chunk $current ($in_file) failed after $max_retries attempts: $failure" >&2
       exit 1
     fi
-    echo "::warning::claude CLI failed (attempt $attempt/$max_retries), retrying in ${delay}s..."
+    echo "::warning::Chunk $current $failure (attempt $attempt/$max_retries), retrying in ${delay}s..."
     sleep "$delay"
     delay=$((delay * 2))
   done
-
-  if [[ ! -f "$out_file" ]]; then
-    echo "::error::Chunk $current did not produce output: $out_file" >&2
-    exit 1
-  fi
-
-  # Validate output: must be a JSON object whose key set exactly matches the
-  # input's. Key count alone misses key renames or duplications.
-  if ! jq -e --slurpfile ref "$in_file" '
-    type == "object"
-    and (keys_unsorted | sort) == ($ref[0] | keys_unsorted | sort)
-  ' "$out_file" > /dev/null; then
-    echo "::error::Chunk $current key set mismatch or invalid JSON ($out_file)" >&2
-    exit 1
-  fi
   echo "::endgroup::"
 done
 
