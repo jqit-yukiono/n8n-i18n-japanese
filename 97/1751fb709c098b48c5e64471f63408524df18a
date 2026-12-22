@@ -1,0 +1,21 @@
+languages/ja.json
+  s_5b7037f1e7335a::t_2b74d2f66af1f1 795,837,1115,1117,6200,6396,6760,6886-6887,8049,8560
+v3/languages/ja.json
+  s_5b7037f1e7335a::t_2b74d2f66af1f1 877,919,1193,1195,7132,7338,7717,7843-7844,9136,9651
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "971751fb709c098b48c5e64471f63408524df18a",
+  "prompts": {},
+  "sessions": {
+    "s_5b7037f1e7335a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bd624f-acea-43c8-9219-beca4b006aa1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "jqit-yukiono <jqit.yuki.ono@gmail.com>"
+    }
+  }
+}
