@@ -5713,6 +5713,8 @@
   "settings.sourceControl.modals.pull.autoPublish.options.on": "オン",
   "settings.sourceControl.modals.pull.autoPublish.options.on.description": "すべてのワークフローの公開を試みる",
   "settings.sourceControl.modals.pull.autoPublishing": "自動公開",
+  "settings.sourceControl.modals.pull.moveOwner": "{localProject} から {incomingProject} へ移動します。",
+  "settings.sourceControl.modals.pull.moveToPersonal": "{localProject} から個人プロジェクトへ移動します。",
   "settings.sourceControl.modals.pull.willBeArchived": "アーカイブ",
   "settings.sourceControl.modals.pull.modifiedCredentialsNotice": "変更された認証情報は、式・数値・ブール値を更新します。それ以外の値は環境経由のプルで取得できません。シークレット値は同期できないためです。",
   "settings.sourceControl.modals.pull.buttons.cancel": "キャンセル",
